@@ -104,7 +104,7 @@ class Metrika extends \Opencart\System\Engine\Controller {
 
 		$store_id = (int)($this->request->get['store_id'] ?? 0);
 
-		$counter = trim((string)($this->request->post['analytics_metrika_counter_id'] ?? ''));
+		$counter = trim(html_entity_decode((string)($this->request->post['analytics_metrika_counter_id'] ?? ''), ENT_QUOTES, 'UTF-8'));
 
 		// The whole code of the counter or its tag: ym(12345678, "init", ...) or mc.yandex.ru/watch/12345678.
 		if (preg_match('/ym\(\s*(\d+)|mc\.yandex\.ru\/watch\/(\d+)/', $counter, $match)) {
@@ -117,7 +117,7 @@ class Metrika extends \Opencart\System\Engine\Controller {
 			$json['error']['counter_id'] = $this->language->get('error_counter_id_required');
 		}
 
-		$verification = trim((string)($this->request->post['analytics_metrika_verification'] ?? ''));
+		$verification = trim(html_entity_decode((string)($this->request->post['analytics_metrika_verification'] ?? ''), ENT_QUOTES, 'UTF-8'));
 
 		// The meta tag as Webmaster gives it.
 		if (preg_match('/content\s*=\s*["\']([^"\']*)["\']/i', $verification, $match)) {
