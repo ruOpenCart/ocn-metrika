@@ -1,0 +1,99 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="float-end">
+        <button type="submit" form="form-analytics" data-bs-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa-solid fa-save"></i></button>
+        <a href="{{ back }}" data-bs-toggle="tooltip" title="{{ button_back }}" class="btn btn-light"><i class="fa-solid fa-reply"></i></a></div>
+      <h1>{{ heading_title }}</h1>
+      <ol class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+          <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div class="alert alert-info"><i class="fa-solid fa-circle-info"></i> {{ text_consent }}</div>
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-pencil"></i> {{ text_edit }}</div>
+      <div class="card-body">
+        {% if stores|length > 1 %}
+          <div class="row mb-3">
+            <label for="input-store" class="col-sm-2 col-form-label">{{ entry_store }}</label>
+            <div class="col-sm-10">
+              <select id="input-store" class="form-select" onchange="location = this.value;">
+                {% for store in stores %}
+                  <option value="{{ store.href }}"{% if store.store_id == store_id %} selected{% endif %}>{{ store.name }}</option>
+                {% endfor %}
+              </select>
+              {% if not own %}
+                <div class="form-text">{{ help_store_inherit }}</div>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        <form id="form-analytics" action="{{ save }}" method="post" data-oc-toggle="ajax">
+          <div class="row mb-3">
+            <label for="input-status" class="col-sm-2 col-form-label">{{ entry_status }}</label>
+            <div class="col-sm-10">
+              <div class="form-check form-switch form-switch-lg">
+                <input type="hidden" name="analytics_metrika_status" value="0"/>
+                <input type="checkbox" name="analytics_metrika_status" value="1" id="input-status" class="form-check-input"{% if analytics_metrika_status %} checked{% endif %}/>
+              </div>
+            </div>
+          </div>
+          <div class="row mb-3 required">
+            <label for="input-counter-id" class="col-sm-2 col-form-label">{{ entry_counter_id }}</label>
+            <div class="col-sm-10">
+              <input type="text" name="analytics_metrika_counter_id" value="{{ analytics_metrika_counter_id }}" placeholder="12345678" id="input-counter-id" class="form-control" style="max-width: 16rem;" autocomplete="off"/>
+              <div id="error-counter-id" class="invalid-feedback"></div>
+              <div class="form-text">{{ help_counter_id }}</div>
+            </div>
+          </div>
+          <fieldset>
+            <legend>{{ text_options }}</legend>
+            {% for option in ['clickmap', 'track_links', 'accurate_track_bounce', 'webvisor'] %}
+              {% set key = 'analytics_metrika_' ~ option %}
+              <div class="row mb-3">
+                <label for="input-{{ option|replace({'_': '-'}) }}" class="col-sm-2 col-form-label">{{ attribute(_context, 'entry_' ~ option) }}</label>
+                <div class="col-sm-10">
+                  <div class="form-check form-switch form-switch-lg">
+                    <input type="hidden" name="{{ key }}" value="0"/>
+                    <input type="checkbox" name="{{ key }}" value="1" id="input-{{ option|replace({'_': '-'}) }}" class="form-check-input"{% if attribute(_context, key) %} checked{% endif %}/>
+                  </div>
+                  <div class="form-text">{{ attribute(_context, 'help_' ~ option) }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </fieldset>
+          <fieldset>
+            <legend>{{ text_ecommerce }}</legend>
+            <div class="row mb-3">
+              <label for="input-ecommerce" class="col-sm-2 col-form-label">{{ entry_ecommerce }}</label>
+              <div class="col-sm-10">
+                <div class="form-check form-switch form-switch-lg">
+                  <input type="hidden" name="analytics_metrika_ecommerce" value="0"/>
+                  <input type="checkbox" name="analytics_metrika_ecommerce" value="1" id="input-ecommerce" class="form-check-input"{% if analytics_metrika_ecommerce %} checked{% endif %}/>
+                </div>
+                <div class="form-text">{{ help_ecommerce }}</div>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>{{ text_webmaster }}</legend>
+            <div class="row mb-3">
+              <label for="input-verification" class="col-sm-2 col-form-label">{{ entry_verification }}</label>
+              <div class="col-sm-10">
+                <input type="text" name="analytics_metrika_verification" value="{{ analytics_metrika_verification }}" placeholder="{{ entry_verification }}" id="input-verification" class="form-control" autocomplete="off"/>
+                <div id="error-verification" class="invalid-feedback"></div>
+                <div class="form-text">{{ help_verification }}</div>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}
