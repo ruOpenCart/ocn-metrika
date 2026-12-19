@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']                 = 'Яндекс Метрика';
+$_['heading_title']                 = 'OCN: Яндекс Метрика';
 
 // Text
 $_['text_extension']                = 'Расширения';

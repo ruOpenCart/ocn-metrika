@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']                 = 'Yandex Metrica';
+$_['heading_title']                 = 'OCN: Yandex Metrica';
 
 // Text
 $_['text_extension']                = 'Extensions';

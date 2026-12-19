@@ -1,8 +1,8 @@
 {
-  "name": "[OCN] Яндекс Метрика",
+  "name": "OCN: Яндекс Метрика",
   "description": "Счётчик Яндекс Метрики с учётом согласия на cookie, электронная коммерция (просмотр товара, корзина, покупка), метатег подтверждения Яндекс Вебмастера.",
   "code": "ocn_metrika",
-  "version": "1.0.0",
+  "version": "4.1.0.0",
   "author": "OCN",
   "link": "https://github.com/ruOpenCart/opencart"
 }
