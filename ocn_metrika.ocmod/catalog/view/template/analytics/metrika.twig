@@ -20,18 +20,51 @@
         ym({{ counter_id }}, "init", {{ options }});
 {% if ecommerce %}
 
-        // Add and remove of the cart come in the JSON answers of the store.
-        if (window.jQuery) {
-            jQuery(document).ajaxSuccess(function(event, xhr) {
-                var json = xhr.responseJSON;
+        // Add and remove of the cart come in the JSON answers of the store. They are read
+        // from fetch and XMLHttpRequest, so any theme works, with jQuery or without it.
+        var take = function(text) {
+            if (typeof text != 'string' || text.indexOf('"ocn_metrika"') == -1) {
+                return;
+            }
 
-                if (json && Array.isArray(json['ocn_metrika'])) {
-                    json['ocn_metrika'].forEach(function(push) {
-                        window.dataLayer.push(push);
-                    });
+            try {
+                var json = JSON.parse(text);
+            } catch (e) {
+                return;
+            }
+
+            if (json && Array.isArray(json['ocn_metrika'])) {
+                json['ocn_metrika'].forEach(function(push) {
+                    window.dataLayer.push(push);
+                });
+            }
+        };
+
+        if (window.fetch) {
+            var original = window.fetch;
+
+            window.fetch = function() {
+                return original.apply(this, arguments).then(function(response) {
+                    if ((response.headers.get('Content-Type') || '').indexOf('json') != -1) {
+                        response.clone().text().then(take, function() {});
+                    }
+
+                    return response;
+                });
+            };
+        }
+
+        var send = XMLHttpRequest.prototype.send;
+
+        XMLHttpRequest.prototype.send = function() {
+            this.addEventListener('load', function() {
+                if (this.responseType == '' || this.responseType == 'text') {
+                    take(this.responseText);
                 }
             });
-        }
+
+            return send.apply(this, arguments);
+        };
 {% endif %}
     };
 {% if deferred %}
