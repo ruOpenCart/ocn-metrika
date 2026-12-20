@@ -38,3 +38,8 @@ $_['error_permission']              = 'Warning: You do not have permission to mo
 $_['error_counter_id']              = 'The counter number has digits only!';
 $_['error_counter_id_required']     = 'Enter the counter number or turn the extension off!';
 $_['error_verification']            = 'The verification code has Latin letters, digits, "-" and "_"!';
+
+$_['text_ocn_menu'] = 'Metrica';
+$_['tab_general'] = 'Settings';
+$_['tab_version'] = 'Version';
+$_['error_store'] = 'Store not found.';

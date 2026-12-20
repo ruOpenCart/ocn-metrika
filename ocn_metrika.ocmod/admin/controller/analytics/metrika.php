@@ -9,19 +9,29 @@ namespace Opencart\Admin\Controller\Extension\OcnMetrika\Analytics;
  * @package Opencart\Admin\Controller\Extension\OcnMetrika\Analytics
  */
 class Metrika extends \Opencart\System\Engine\Controller {
+	private const ROUTE = 'extension/ocn_metrika/analytics/metrika';
+	private const HISTORY_KIND = 'metrika';
+	private const HISTORY_SOURCE = ['type' => 'setting', 'group' => 'analytics_metrika', 'stores' => true];
+
 	/**
 	 * Index
 	 *
 	 * @return void
 	 */
 	public function index(): void {
-		$this->load->language('extension/ocn_metrika/analytics/metrika');
+		$this->load->language(self::ROUTE);
+		$this->load->language('extension/ocn_metrika/kit/settings_history');
+
+		if ($this->user->hasPermission('modify', self::ROUTE)) {
+			$this->load->model('extension/ocn_metrika/kit/setup');
+			$this->model_extension_ocn_metrika_kit_setup->ensure();
+		}
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
 		$token = 'user_token=' . $this->session->data['user_token'];
 
-		$store_id = (int)($this->request->get['store_id'] ?? 0);
+		$store_id = max(0, $this->storeId());
 
 		$data['breadcrumbs'] = [];
 
@@ -44,7 +54,6 @@ class Metrika extends \Opencart\System\Engine\Controller {
 		$data['back'] = $this->url->link('marketplace/extension', $token . '&type=analytics');
 
 		// Stores: one of them without its own settings takes those of the default store.
-		$this->load->model('setting/store');
 		$this->load->model('setting/setting');
 
 		$data['stores'] = [];
@@ -80,6 +89,14 @@ class Metrika extends \Opencart\System\Engine\Controller {
 		// The counter waits for the consent while the store has a cookie policy page.
 		$data['text_consent'] = sprintf($this->language->get($this->config->get('config_cookie_id') ? 'text_consent_on' : 'text_consent_off'), $this->url->link('setting/setting', $token));
 
+		$this->load->model('extension/ocn_metrika/kit/version');
+		$data['version_panel'] = $this->model_extension_ocn_metrika_kit_version->panel(self::ROUTE);
+		$data['settings_history_url'] = $this->url->link(self::ROUTE . '.settingsHistory', $token);
+		$view = DIR_EXTENSION . 'ocn_metrika/admin/view/';
+		$data['settings_history_revision'] = filemtime($view . 'javascript/kit/settings-history.js');
+		$data['editor_revision'] = filemtime($view . 'javascript/metrika.js');
+		$this->document->addStyle('../extension/ocn_metrika/admin/view/stylesheet/kit/settings-history.css?v=' . filemtime($view . 'stylesheet/kit/settings-history.css'));
+
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');
@@ -102,7 +119,11 @@ class Metrika extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
-		$store_id = (int)($this->request->get['store_id'] ?? 0);
+		$store_id = $this->storeId();
+
+		if ($store_id < 0) {
+			$json['error']['warning'] = $this->language->get('error_store');
+		}
 
 		$counter = trim(html_entity_decode((string)($this->request->post['analytics_metrika_counter_id'] ?? ''), ENT_QUOTES, 'UTF-8'));
 
@@ -140,7 +161,11 @@ class Metrika extends \Opencart\System\Engine\Controller {
 
 			$this->load->model('setting/setting');
 
+			$this->load->model('extension/ocn_metrika/kit/settings_history');
+			$history = $this->model_extension_ocn_metrika_kit_settings_history;
+			$before = $history->read(self::HISTORY_KIND, $store_id, self::HISTORY_SOURCE);
 			$this->model_setting_setting->editSetting('analytics_metrika', $setting, $store_id);
+			$history->record(self::HISTORY_KIND, $store_id, $before, self::HISTORY_SOURCE);
 
 			$json['success'] = $this->language->get('text_success');
 			$json['analytics_metrika_counter_id'] = $counter;
@@ -149,6 +174,23 @@ class Metrika extends \Opencart\System\Engine\Controller {
 
 		$this->response->addHeader('Content-Type: application/json');
 		$this->response->setOutput(json_encode($json));
+	}
+
+	private function storeId(): int {
+		$this->load->model('setting/store');
+		$id = filter_var($this->request->get['store_id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+
+		return $id !== false && (!$id || $this->model_setting_store->getStore($id)) ? $id : -1;
+	}
+
+	public function release(): void {
+		$this->load->model('extension/ocn_metrika/kit/version');
+		$this->model_extension_ocn_metrika_kit_version->endpoint(self::ROUTE);
+	}
+
+	public function settingsHistory(): void {
+		$this->load->model('extension/ocn_metrika/kit/settings_history');
+		$this->model_extension_ocn_metrika_kit_settings_history->handle(self::HISTORY_KIND, self::HISTORY_SOURCE);
 	}
 
 	/**
@@ -161,6 +203,9 @@ class Metrika extends \Opencart\System\Engine\Controller {
 			return;
 		}
 
+		$this->load->model('extension/ocn_metrika/kit/setup');
+		$this->model_extension_ocn_metrika_kit_setup->install();
+
 		$config = $this->getPackageConfig();
 
 		$this->load->model('setting/event');
@@ -172,7 +217,9 @@ class Metrika extends \Opencart\System\Engine\Controller {
 
 		$this->load->model('setting/setting');
 
-		$this->model_setting_setting->editSetting('analytics_metrika', $config['ocn_metrika_settings']);
+		if (!$this->model_setting_setting->getSetting('analytics_metrika', 0)) {
+			$this->model_setting_setting->editSetting('analytics_metrika', $config['ocn_metrika_settings']);
+		}
 	}
 
 	/**
@@ -184,6 +231,9 @@ class Metrika extends \Opencart\System\Engine\Controller {
 		if (!$this->user->hasPermission('modify', 'extension/analytics')) {
 			return;
 		}
+
+		$this->load->model('extension/ocn_metrika/kit/setup');
+		$this->model_extension_ocn_metrika_kit_setup->uninstall();
 
 		$this->load->model('setting/event');
 
